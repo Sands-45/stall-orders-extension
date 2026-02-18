@@ -1,0 +1,17 @@
+{
+  "$schema": "https://extensions.stallpos.com/schema/v1/schema.json",
+  "id": "orders",
+  "name": "Orders",
+  "description": "Extension for browsing and managing orders",
+  "keywords": ["orders", "sales", "refunds"],
+  "icon": "/assets/icon.png",
+  "version": "0.0.1",
+  "authors": ["Stall"],
+  "repo": "https://github.com/stall/orders",
+  "homepage": "https://github.com/stallpos/orders",
+  "entrypoint": {
+    "id": "orders",
+    "type": "lookup"
+  },
+  "offline_ready": true
+}
