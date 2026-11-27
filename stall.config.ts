@@ -1,7 +1,7 @@
 import chokidar from "chokidar";
 import { rebuild, getDefaultBuildOptions } from "./stall.build";
 
-const PORT = 5155;
+const PORT = 5160;
 
 const buildOptions = getDefaultBuildOptions();
 const isProduction = process.argv.includes("--production");
@@ -12,6 +12,7 @@ if (!isProduction) {
   chokidar
     .watch("src", { ignoreInitial: true })
     .on("all", () => rebuild(buildOptions));
+
   console.log(
     `Serving: http://localhost:${PORT}/${buildOptions.dist}/${buildOptions.output.split("/").pop()}`,
   );
@@ -30,6 +31,7 @@ if (!isProduction) {
           },
         });
       }
+
       return new Response("Not Found", { status: 404 });
     },
   });

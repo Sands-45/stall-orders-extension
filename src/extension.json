@@ -1,11 +1,11 @@
 {
-  "$schema": "https://extensions.stallpos.com/schema/v1/schema.json",
+  "$schema": "https://extensions.stallpos.com/schema/v2/schema.json",
   "id": "orders",
   "name": "Orders",
   "description": "Extension for browsing and managing orders",
   "keywords": ["orders", "sales", "refunds"],
   "icon": "/assets/icon.png",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "authors": ["Stall"],
   "repo": "https://github.com/stall/orders",
   "homepage": "https://github.com/stallpos/orders",
@@ -13,5 +13,6 @@
     "id": "orders",
     "type": "lookup"
   },
+  "scopes": ["orders:write", "refunds:write"],
   "offline_ready": true
 }

@@ -1,7 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { useLiveQuery } from "dexie-react-hooks";
-import { local_db } from "@use-stall/core";
+import { db, useLiveQuery } from "@use-stall/host";
 import type { RuntimeProps, UnifiedOrderType } from "@use-stall/types";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -23,7 +22,7 @@ const ViewOrderPage = ({ base_currency }: RuntimeProps) => {
   const order_id = search_params.get("id") ?? "";
 
   const order = useLiveQuery(
-    () => local_db.orders.get(order_id as never),
+    () => db.orders.get(order_id),
     [order_id],
   ) as UnifiedOrderType | undefined;
 

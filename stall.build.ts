@@ -20,24 +20,22 @@ const external_modules = [
   "react/jsx-runtime",
   "react/jsx-dev-runtime",
   "sonner",
-  "dexie-react-hooks",
   "framer-motion",
+  "@use-stall/host",
   "@use-stall/icons",
   "@use-stall/ui",
   "@use-stall/types",
-  "@use-stall/core",
   "react-router-dom",
   "zustand",
+  "zustand/middleware",
 ];
+
 const DEFAULT_SHARED_MODULES: SharedModule[] = (() =>
   external_modules.map((module) => ({
     name: module,
     globalPath: `window.__STALL_SHARED_MODULES__["${module}"]`,
   })))();
 
-/**
- * Helper to fix 'as' syntax in destructuring
- */
 const fixAs = (named: string): string => named.replace(/\s+as\s+/g, ":");
 
 interface ReplacementRule {
@@ -45,9 +43,6 @@ interface ReplacementRule {
   replacement: string | ((...args: string[]) => string);
 }
 
-/**
- * Generate import replacements for a shared module
- */
 const generateReplacements = (module: SharedModule): ReplacementRule[] => {
   const moduleName = module.name;
   const globalPath = module.globalPath;
@@ -55,7 +50,6 @@ const generateReplacements = (module: SharedModule): ReplacementRule[] => {
   const modulePathNoSpace = `from"${moduleName}"`;
 
   return [
-    // Namespace imports: import * as X from "module"
     {
       pattern: new RegExp(`import\\*as ([\\w$]+) from${modulePath}`, "g"),
       replacement: `const $1=${globalPath}`,
@@ -64,8 +58,6 @@ const generateReplacements = (module: SharedModule): ReplacementRule[] => {
       pattern: new RegExp(`import\\*as ([\\w$]+)${modulePathNoSpace}`, "g"),
       replacement: `const $1=${globalPath}`,
     },
-
-    // Default + named imports: import X, { Y, Z } from "module"
     {
       pattern: new RegExp(
         `import ([\\w$]+),\\{([^}]+)\\} from${modulePath}`,
@@ -82,8 +74,6 @@ const generateReplacements = (module: SharedModule): ReplacementRule[] => {
       replacement: (_match: string, def: string, named: string): string =>
         `const ${def}=${globalPath};const{${fixAs(named)}}=${globalPath}`,
     },
-
-    // Default imports only: import X from "module"
     {
       pattern: new RegExp(`import ([\\w$]+) from${modulePath}`, "g"),
       replacement: `const $1=${globalPath}`,
@@ -92,8 +82,6 @@ const generateReplacements = (module: SharedModule): ReplacementRule[] => {
       pattern: new RegExp(`import ([\\w$]+)${modulePathNoSpace}`, "g"),
       replacement: `const $1=${globalPath}`,
     },
-
-    // Named imports only: import { X, Y } from "module"
     {
       pattern: new RegExp(`import\\{([^}]+)\\} from${modulePath}`, "g"),
       replacement: (_match: string, named: string): string =>
@@ -107,9 +95,6 @@ const generateReplacements = (module: SharedModule): ReplacementRule[] => {
   ];
 };
 
-/**
- * Post-process built code to replace imports with shared module references
- */
 const postProcessCode = (
   code: string,
   sharedModules: SharedModule[] = DEFAULT_SHARED_MODULES,
@@ -129,9 +114,6 @@ const postProcessCode = (
   return processedCode;
 };
 
-/**
- * Rebuild the extension bundle
- */
 export const rebuild = async (
   options: BuildOptions,
   sharedModules: SharedModule[] = DEFAULT_SHARED_MODULES,
@@ -140,18 +122,12 @@ export const rebuild = async (
     const { entry, output, tempOutput, dist, externalModules = [] } = options;
 
     mkdirSync(dist, { recursive: true });
-
-    // Build command with externalized modules
     const externalArgs = externalModules.flatMap((m) => ["--external", m]);
 
     await $`bun build --minify --format=esm ${externalArgs} ${entry} --outfile ${tempOutput}`.quiet();
-
     let code = readFileSync(tempOutput, "utf-8");
-
-    // Post-process the code to replace imports with shared module references
     code = postProcessCode(code, sharedModules);
 
-    // Wrap with shared modules availability check
     const finalCode = `if(!window.__STALL_SHARED_MODULES__)throw new Error("Shared modules not available");${code}`;
     writeFileSync(output, finalCode);
 
@@ -163,9 +139,6 @@ export const rebuild = async (
   }
 };
 
-/**
- * Get default build options
- */
 export const getDefaultBuildOptions = (
   overrides?: Partial<BuildOptions>,
 ): BuildOptions => {
