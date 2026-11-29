@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import type { RuntimeProps, UnifiedOrderType } from "@use-stall/types";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { format_currency } from "../../utils";
+import OrderPicker from "../../components/picker";
 
 type Mode = "line_items" | "amount";
 type Quote = Awaited<ReturnType<typeof refunds.quote>>;
@@ -94,9 +95,12 @@ const RefundOrderPage = ({ base_currency }: RuntimeProps) => {
 
   if (!order_id) {
     return (
-      <div className="h-full w-full flex items-center justify-center p-5">
-        <p className="text-sm text-muted-foreground">Missing order id in route.</p>
-      </div>
+      <OrderPicker
+        title="Refund an order"
+        label="Refundable"
+        amount={(entry) => entry.refundable}
+        base_currency={base_currency}
+      />
     );
   }
 

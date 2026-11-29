@@ -8,7 +8,7 @@
     "refunds"
   ],
   "icon": "/assets/icon.png",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "authors": [
     "Stall"
   ],
@@ -18,7 +18,10 @@
   },
   "scopes": [
     "orders:write",
-    "refunds:write"
+    "refunds:write",
+    "payments:write",
+    "payment_methods",
+    "register_sessions:write"
   ],
   "widgets": [
     {
@@ -33,6 +36,36 @@
         "on_click": {
           "type": "none",
           "value": ""
+        }
+      }
+    },
+    {
+      "id": "refund",
+      "title": "Refund",
+      "icon": "StMoneySquareSend",
+      "type": "action",
+      "configs": {
+        "value_handler": "",
+        "badge_handler": "",
+        "required_permission": "",
+        "on_click": {
+          "type": "navigate",
+          "value": "/refund"
+        }
+      }
+    },
+    {
+      "id": "pay",
+      "title": "Pay for order",
+      "icon": "StMoneySquareRecieve",
+      "type": "action",
+      "configs": {
+        "value_handler": "",
+        "badge_handler": "",
+        "required_permission": "payments:create",
+        "on_click": {
+          "type": "navigate",
+          "value": "/pay"
         }
       }
     }
