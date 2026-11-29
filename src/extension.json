@@ -1,18 +1,40 @@
 {
-  "$schema": "https://extensions.stallpos.com/schema/v2/schema.json",
   "id": "orders",
   "name": "Orders",
   "description": "Extension for browsing and managing orders",
-  "keywords": ["orders", "sales", "refunds"],
+  "keywords": [
+    "orders",
+    "sales",
+    "refunds"
+  ],
   "icon": "/assets/icon.png",
-  "version": "0.0.2",
-  "authors": ["Stall"],
-  "repo": "https://github.com/stall/orders",
-  "homepage": "https://github.com/stallpos/orders",
+  "version": "0.0.3",
+  "authors": [
+    "Stall"
+  ],
   "entrypoint": {
     "id": "orders",
     "type": "lookup"
   },
-  "scopes": ["orders:write", "refunds:write"],
-  "offline_ready": true
+  "scopes": [
+    "orders:write",
+    "refunds:write"
+  ],
+  "widgets": [
+    {
+      "id": "mine",
+      "title": "My Orders",
+      "icon": "",
+      "type": "value",
+      "configs": {
+        "value_handler": "mine",
+        "badge_handler": "",
+        "required_permission": "",
+        "on_click": {
+          "type": "none",
+          "value": ""
+        }
+      }
+    }
+  ]
 }

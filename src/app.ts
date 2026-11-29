@@ -1,4 +1,5 @@
 import type { StallExtension } from "@use-stall/types";
+import { db, session } from "@use-stall/host";
 import { LOOK_UP } from "./look-up";
 
 const app: StallExtension = {
@@ -6,19 +7,18 @@ const app: StallExtension = {
     {
       index: false,
       id: "order",
-      title: "Order",
-      description: "Order details",
       ui: "order_page",
     },
     {
       index: false,
       id: "refund",
-      title: "Refund",
-      description: "Refund order",
       ui: "refund_page",
     },
   ],
   lookup: LOOK_UP,
+  handlers: {
+    mine: () => db.orders.where("staff_id").equals(session.user()?.id ?? "").count(),
+  },
 };
 
 export default app;
