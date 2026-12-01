@@ -8,7 +8,8 @@
     "refunds"
   ],
   "icon": "/assets/icon.png",
-  "version": "0.0.4",
+  "color": "#FB5607",
+  "version": "0.0.5",
   "authors": [
     "Stall"
   ],
@@ -42,7 +43,7 @@
     {
       "id": "refund",
       "title": "Refund",
-      "icon": "StMoneySquareSend",
+      "icon": "StRefund",
       "type": "action",
       "configs": {
         "value_handler": "",
@@ -57,7 +58,7 @@
     {
       "id": "pay",
       "title": "Pay for order",
-      "icon": "StMoneySquareRecieve",
+      "icon": "StPay",
       "type": "action",
       "configs": {
         "value_handler": "",

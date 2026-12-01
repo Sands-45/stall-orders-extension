@@ -1,7 +1,7 @@
 {
   "name": "orders",
   "type": "module",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "main": "dist/index.js",
   "module": "dist/index.js",
   "unpkg": "dist/index.js",
@@ -11,13 +11,14 @@
   "scripts": {
     "test": "bun test",
     "build": "bun test && bun run stall.config.ts --production",
-    "dev": "bun test && bun run stall.config.ts"
+    "dev": "bun test && bun run stall.config.ts",
+    "types": "bun run stall.types.ts"
   },
   "devDependencies": {
     "@types/bun": "latest",
     "@use-stall/icons": "^0.2.2",
-    "@use-stall/types": "0.11.0",
-    "@use-stall/ui": "^0.1.4",
+    "@use-stall/types": "0.11.2",
+    "@use-stall/ui": "^0.2.5",
     "chokidar": "^5.0.0",
     "framer-motion": "^12.34.0",
     "react": "^19.2.4",
@@ -28,7 +29,7 @@
   },
   "peerDependencies": {
     "@use-stall/icons": "^0.2.2",
-    "@use-stall/types": "^0.11.0",
+    "@use-stall/types": "^0.11.2",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "sonner": "^2.0.7",
