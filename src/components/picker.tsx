@@ -1,10 +1,12 @@
 import React from "react";
-import { db, useLiveQuery } from "@use-stall/host";
+import { host } from "@use-stall/extensions/host";
 import { motion } from "framer-motion";
 import type { UnifiedOrderType, UnifiedPaymentCollectionType } from "@use-stall/types";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { CENT, entries, name_of, type Entry } from "../ledger";
 import { format_currency, format_date } from "../utils";
+
+const { db, useLiveQuery } = host;
 
 type Props = {
   title: string;

@@ -1,16 +1,17 @@
 import React from "react";
-import { db, offline_id, orders, payments, register, session, useLiveQuery } from "@use-stall/host";
+import { host } from "@use-stall/extensions/host";
 import { motion } from "framer-motion";
 import type {
-  FrontendPaymentMethodType,
   RuntimeProps,
   UnifiedOrderType,
   UnifiedPaymentCollectionType,
 } from "@use-stall/types";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { format_currency, to_array } from "../../utils";
-import { CENT, entry_of, is_closed, name_of, order_ids, rate_of, round } from "../../ledger";
+import { CENT, entry_of, is_closed, name_of, order_ids, round } from "../../ledger";
 import OrderPicker from "../../components/picker";
+
+const { db, orders, pay, useLiveQuery } = host;
 
 const page_transition_variants = {
   initial: { opacity: 0, x: 16 },
@@ -18,7 +19,6 @@ const page_transition_variants = {
   exit: { opacity: 0, x: 16 },
 };
 
-const MANUAL = ["cash", "manual"];
 const OPEN = ["pending", "processing", "on-hold"];
 
 const message_of = (error: unknown, fallback: string) =>
@@ -33,32 +33,20 @@ const PayOrderPage = ({ base_currency }: RuntimeProps) => {
     async () => {
       const order = (await db.orders.get(order_id)) as UnifiedOrderType | undefined;
       if (!order) return null;
-      const [rows, methods] = await Promise.all([
-        db.payments.where("order_id").anyOf(order_ids(order)).toArray(),
-        db.payment_methods.toArray(),
-      ]);
-      return {
-        entry: entry_of(order, rows as UnifiedPaymentCollectionType[]),
-        methods: (methods as FrontendPaymentMethodType[]).filter(
-          (method) =>
-            MANUAL.includes(method.method?.type) &&
-            (!method.method.currencies?.length || method.method.currencies.includes(order.currency)),
-        ),
-      };
+      const rows = await db.payments.where("order_id").anyOf(order_ids(order)).toArray();
+      return { entry: entry_of(order, rows as UnifiedPaymentCollectionType[]) };
     },
     [order_id],
   );
 
-  const [method_id, set_method_id] = React.useState("");
   const [amount, set_amount] = React.useState("");
   const [note, set_note] = React.useState("");
   const [saving, set_saving] = React.useState(false);
   const [error, set_error] = React.useState("");
   const filled = React.useRef("");
+  const leaving = React.useRef(false);
 
   const entry = data?.entry;
-  const methods = data?.methods ?? [];
-  const method = methods.find((item) => item.id === method_id) ?? methods[0];
 
   React.useEffect(() => {
     if (!entry || filled.current === entry.order.id) return;
@@ -95,92 +83,49 @@ const PayOrderPage = ({ base_currency }: RuntimeProps) => {
     ? "This order can't take payments"
     : entry.due <= CENT
       ? "Nothing is due on this order"
-      : !method
-        ? "No cash or manual payment methods on this device"
-        : value <= 0
-          ? "Enter an amount"
-          : value > entry.due + CENT
-            ? `You can take up to ${money(entry.due)}`
-            : "";
+      : value <= 0
+        ? "Enter an amount"
+        : value > entry.due + CENT
+          ? `You can take up to ${money(entry.due)}`
+          : "";
+  const view = `/extensions/orders/order?id=${order.id}`;
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (issue || !method) return;
+    if (issue) return;
     set_saving(true);
     set_error("");
     try {
-      const active = await register.active();
-      const id = offline_id();
-      const now = new Date().toISOString();
-      const rate = rate_of(currency);
-      const device = session.device();
-      const clean = note.trim();
-      const row: UnifiedPaymentCollectionType = {
-        id,
+      const result = await pay({
         order_id: order.id,
-        parent_id: "",
-        refund_id: "",
-        user_id: session.user()?.id ?? "",
-        session_id: active?.id ?? "",
-        organization: order.organization_id,
-        location: session.location()?.id ?? order.location_id,
-        created_at: now,
-        updated_at: now,
-        status: "completed",
-        type: "sale",
-        amount: { base_currency: session.currency() || currency, currency, rate, value },
-        provider_id: method.provider.id,
-        config_id: method.provider.config_id,
-        external_id: "",
-        payment_method: {
-          ...method.method,
-          name: method.name,
-          method_id: method.external_id,
-          original_amount: round(value / rate),
-          cash: { tendered: value, change: 0 },
-          metadata: {},
+        amount: value,
+        currency,
+        note: note.trim(),
+        done: () => {
+          leaving.current = true;
+          navigate(view);
         },
-        note: clean,
-        device: { id: device?.id ?? "", name: device?.name ?? "" },
-        metadata: {
-          stall_offline_id: id,
-          stall_offline_created_at: now,
-          stall_offline_updated_at: now,
-          stall_offline_deleted_at: "",
-        },
-      };
-      await payments.create(row);
-
-      const paid = round(entry.paid + value);
-      const settled = paid >= (Number(order.total) || 0) - CENT;
-      await orders.update(order.id, {
-        status: settled && OPEN.includes(order.status) ? "completed" : order.status,
-        payment: {
-          ...order.payment,
-          total_amount: paid,
-          currency,
-          date: Date.now(),
-          timestamp: now,
-          payments: [...to_array<string>(order.payment?.payments), id],
-          status: settled ? "paid" : "partially_paid",
-        },
-        updated_at: now,
       });
-
-      if (method.method.type === "cash" && active) {
-        await register.record({
-          type: "sale",
-          amount: value,
-          cash: true,
-          payment_method_id: method.id,
-          payment_method_name: method.name,
-          payment_id: id,
-          order_id: order.id,
-          note: clean,
+      const taken = result.payments.filter((payment) => payment.status === "completed");
+      if (taken.length) {
+        const now = new Date().toISOString();
+        const paid = round(entry.paid + result.paid);
+        const settled = paid >= (Number(order.total) || 0) - CENT;
+        await orders.update(order.id, {
+          status: settled && OPEN.includes(order.status) ? "completed" : order.status,
+          payment: {
+            ...order.payment,
+            total_amount: paid,
+            currency,
+            date: Date.now(),
+            timestamp: now,
+            payments: [...to_array<string>(order.payment?.payments), ...taken.map((payment) => String(payment.id))],
+            status: settled ? "paid" : "partially_paid",
+          },
+          updated_at: now,
         });
       }
-
-      navigate(`/extensions/orders/order?id=${order.id}`);
+      if (result.status === "completed" && !leaving.current) navigate(view);
     } catch (e: unknown) {
       set_error(message_of(e, "Failed to take payment"));
     } finally {
@@ -218,22 +163,6 @@ const PayOrderPage = ({ base_currency }: RuntimeProps) => {
           </p>
 
           <form onSubmit={submit} className="mt-4 grid gap-4">
-            <div className="grid gap-1">
-              <span className="text-xs font-medium text-muted-foreground">Method</span>
-              <div className="grid grid-cols-2 gap-1 rounded-md bg-muted p-1">
-                {methods.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => set_method_id(item.id)}
-                    className={`h-8 truncate rounded px-2 text-sm font-medium ${method?.id === item.id ? "bg-background shadow-sm" : "text-muted-foreground"}`}
-                  >
-                    {item.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-
             <label className="grid gap-1">
               <span className="text-xs font-medium text-muted-foreground">Amount</span>
               <input

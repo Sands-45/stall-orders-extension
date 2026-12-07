@@ -1,6 +1,8 @@
-import { session } from "@use-stall/host";
+import { host } from "@use-stall/extensions/host";
 import type { UnifiedOrderType, UnifiedPaymentCollectionType } from "@use-stall/types";
 import { to_array } from "./utils";
+
+const { session } = host;
 
 export const CENT = 0.005;
 

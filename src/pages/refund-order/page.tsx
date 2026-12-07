@@ -1,10 +1,12 @@
 import React from "react";
-import { db, refunds, useLiveQuery } from "@use-stall/host";
+import { host } from "@use-stall/extensions/host";
 import { motion } from "framer-motion";
 import type { RuntimeProps, UnifiedOrderType } from "@use-stall/types";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { format_currency } from "../../utils";
 import OrderPicker from "../../components/picker";
+
+const { db, refunds, useLiveQuery } = host;
 
 type Mode = "line_items" | "amount";
 type Quote = Awaited<ReturnType<typeof refunds.quote>>;

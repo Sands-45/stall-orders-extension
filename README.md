@@ -18,7 +18,7 @@ This extension provides order lookup, order details, and refund capture flows in
 ## Commands
 ```bash
 bun install
-bun run test
 bun run dev
+bun run check
 bun run build
 ```
