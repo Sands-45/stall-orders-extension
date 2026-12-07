@@ -14,7 +14,7 @@
   },
   "devDependencies": {
     "@types/bun": "1.4.5",
-    "@use-stall/extensions": "0.1.2",
+    "@use-stall/extensions": "0.1.4",
     "@use-stall/icons": "0.2.4",
     "@use-stall/types": "0.11.3",
     "@use-stall/ui": "0.2.5",
